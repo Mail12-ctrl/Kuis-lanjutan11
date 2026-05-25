@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🚀 Space Quiz Planet Story</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial;
+}
+
+body{
+background:black;
+overflow:hidden;
+color:white;
+text-align:center;
+}
+
+/* 🌌 Background */
+.bg{
+position:fixed;
+width:100%;
+height:100%;
+background:linear-gradient(#000011,#001133);
+z-index:-2;
+transition:1s;
+}
+
+/* ⭐ Stars */
+.stars{
+position:fixed;
+width:100%;
+height:100%;
+background:url("https://www.transparenttextures.com/patterns/stardust.png");
+animation:move 80s linear infinite;
+z-index:-1;
+}
+
+@keyframes move{
+to{
+background-position:10000px 5000px;
+}
+}
+
+.container{
+padding:20px;
+margin-top:20px;
+}
+
+/* 👨‍🚀 Character */
+.character{
+width:100px;
+animation:float 4s ease-in-out infinite;
+}
+
+@keyframes float{
+50%{
+transform:translateY(-15px);
+}
+}
+
+/* 🔘 Button */
+button{
+width:85%;
+padding:13px;
+margin:8px;
+border:none;
+border-radius:15px;
+font-size:16px;
+font-weight:bold;
+background:linear-gradient(45deg,#00f2fe,#4facfe);
+color:white;
+transition:0.2s;
+}
+
+button:active{
+transform:scale(0.95);
+}
+
+/* ❓ Soal */
+#soal{
+background:rgba(255,255,255,0.1);
+padding:15px;
+border-radius:15px;
+margin:10px;
+}
+
+/* HUD */
+.hud{
+display:flex;
+justify-content:space-around;
+margin:10px;
+}
+
+/* ⏱ Timer */
+#timer{
+font-size:25px;
+color:red;
+margin:10px;
+}
+
+/* 🌍 Planet */
+.planet{
+font-size:60px;
+margin:15px;
+animation:float 4s ease-in-out infinite;
+}
+
+/* ✨ Efek */
+.correct{
+animation:correctFlash 0.4s;
+}
+
+@keyframes correctFlash{
+0%{background:green;}
+100%{background:black;}
+}
+
+.wrong{
+animation:wrongFlash 0.4s;
+}
+
+@keyframes wrongFlash{
+0%{background:darkred;}
+25%{transform:translateX(-10px);}
+50%{transform:translateX(10px);}
+100%{background:black;}
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="bg" id="bg"></div>
+<div class="stars"></div>
+
+<div class="container">
+
+<!-- MENU -->
+<div id="menu">
+
+<img class="character"
+src="https://cdn-icons-png.flaticon.com/512/3212/3212608.png">
+
+<h1>🚀 SPACE QUIZ</h1>
+
+<p>Jelajahi Planet dan jawab soal!</p>
+
+<button onclick="startGame()">
+🎮 Mulai Petualangan
+</button>
+
+</div>
+
+<!-- STORY -->
+<div id="story" style="display:none">
+
+<div class="planet" id="planetIcon">
+🌍
+</div>
+
+<h2 id="storyText"></h2>
+
+<button onclick="mulaiGame()">
+➡️ Lanjut
+</button>
+
+</div>
+
+<!-- GAME -->
+<div id="game" style="display:none">
+
+<div class="hud">
+
+<div id="life">
+❤️❤️❤️
+</div>
+
+<div id="coin">
+🪙 0
+</div>
+
+<div id="planetName">
+🌍 Bumi
+</div>
+
+</div>
+
+<div id="timer"></div>
+
+<div id="soal"></div>
+
+<div id="pilihan"></div>
+
+</div>
+
+<!-- GAME OVER -->
+<div id="gameover" style="display:none">
+
+<h1>💀 GAME OVER</h1>
+
+<p id="hasil"></p>
+
+<button onclick="location.reload()">
+🔄 Main Lagi
+</button>
+
+</div>
+
+</div>
+
+<script>
+
+let nyawa=3;
+
+let coin=0;
+
+let soalIndex=0;
+
+let current;
+
+let interval;
+
+let waktu=10;
+
+/* 🌍 Planet Story */
+let planets=[
+
+{
+nama:"🌍 Bumi",
+story:"🚀 Misi dimulai dari Bumi!",
+bg:"linear-gradient(#000011,#001133)"
+},
+
+{
+nama:"🌕 Bulan",
+story:"🌕 Kamu sampai di Bulan!",
+bg:"linear-gradient(#333,#666)"
+},
+
+{
+nama:"🪐 Saturnus",
+story:"🪐 Planet cincin ditemukan!",
+bg:"linear-gradient(#21003d,#4b0082)"
+},
+
+{
+nama:"🌌 Galaxy",
+story:"🌌 Kamu memasuki galaksi misterius!",
+bg:"linear-gradient(#000,#00ffff)"
+}
+
+];
+
+/* 📚 Soal */
+let soal=[
+
+{
+t:"Ibukota Indonesia?",
+o:["Jakarta","Bandung","Medan","Bali"],
+b:0
+},
+
+{
+t:"Planet terbesar?",
+o:["Mars","Bumi","Jupiter","Venus"],
+b:2
+},
+
+{
+t:"5 + 5 = ?",
+o:["8","9","10","11"],
+b:2
+},
+
+{
+t:"Unsur Fe adalah?",
+o:["Besi","Emas","Perak","Karbon"],
+b:0
+},
+
+{
+t:"Hukum Newton II?",
+o:["F=ma","E=mc²","V=IR","P=mv"],
+b:0
+}
+
+];
+
+/* 🚀 START */
+function startGame(){
+
+document.getElementById("menu").style.display=
+"none";
+
+showStory();
+
+}
+
+/* 📖 STORY */
+function showStory(){
+
+let p=
+planets[
+Math.floor(coin/20)%planets.length
+];
+
+document.getElementById("story").style.display=
+"block";
+
+document.getElementById("planetIcon").innerText=
+p.nama.split(" ")[0];
+
+document.getElementById("storyText").innerText=
+p.story;
+
+document.getElementById("bg").style.background=
+p.bg;
+
+}
+
+/* ▶️ MULAI GAME */
+function mulaiGame(){
+
+document.getElementById("story").style.display=
+"none";
+
+document.getElementById("game").style.display=
+"block";
+
+tampil();
+
+}
+
+/* 🎯 TAMPIL */
+function tampil(){
+
+clearInterval(interval);
+
+current=
+soal[Math.floor(Math.random()*soal.length)];
+
+document.getElementById("life").innerText=
+"❤️".repeat(nyawa);
+
+document.getElementById("coin").innerText=
+"🪙 "+coin;
+
+let p=
+planets[
+Math.floor(coin/20)%planets.length
+];
+
+document.getElementById("planetName").innerText=
+p.nama;
+
+document.getElementById("soal").innerText=
+current.t;
+
+let html="";
+
+current.o.forEach((o,i)=>{
+
+html+=`
+<button onclick="cek(${i})">
+${o}
+</button>
+`;
+
+});
+
+document.getElementById("pilihan").innerHTML=
+html;
+
+timer();
+
+}
+
+/* ⏱ TIMER */
+function timer(){
+
+clearInterval(interval);
+
+waktu=10;
+
+document.getElementById("timer").innerText=
+waktu;
+
+interval=setInterval(()=>{
+
+waktu--;
+
+document.getElementById("timer").innerText=
+waktu;
+
+if(waktu<=0){
+
+salah();
+
+}
+
+},1000);
+
+}
+
+/* ✅ CEK */
+function cek(j){
+
+clearInterval(interval);
+
+if(j==current.b){
+
+document.body.classList.add("correct");
+
+setTimeout(()=>{
+document.body.classList.remove("correct");
+},300);
+
+coin+=10;
+
+/* pindah planet tiap 20 coin */
+if(coin%20==0){
+
+document.getElementById("game").style.display=
+"none";
+
+showStory();
+
+}
+
+else{
+
+tampil();
+
+}
+
+}
+
+else{
+
+salah();
+
+}
+
+}
+
+/* ❌ SALAH */
+function salah(){
+
+clearInterval(interval);
+
+document.body.classList.add("wrong");
+
+setTimeout(()=>{
+document.body.classList.remove("wrong");
+},300);
+
+nyawa--;
+
+if(nyawa<=0){
+
+gameOver();
+
+}
+
+else{
+
+tampil();
+
+}
+
+}
+
+/* 💀 GAME OVER */
+function gameOver(){
+
+clearInterval(interval);
+
+document.getElementById("game").style.display=
+"none";
+
+document.getElementById("gameover").style.display=
+"block";
+
+document.getElementById("hasil").innerText=
+"🪙 Coin didapat: "+coin;
+
+}
+
+</script>
+
+</body>
+  </html>
